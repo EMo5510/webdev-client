@@ -1,20 +1,32 @@
 import Link from "next/link";
 import Image from "next/image";
-import { useCoursesStore, type Course } from "../store/coursesStore";
+import { type Course } from "../store/coursesStore";
 import { useEnrollmentsStore } from "../store/enrollmentsStore";
 import { useAccountContext } from "../account/AccountContext";
+import * as enrollmentsClient from "../enrollments/client";
 
 export default function CourseCard({
   course,
   onEdit,
+  onDelete,
 }: {
   course: Course;
   onEdit: () => void;
+  onDelete: () => void;
 }) {
-  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
   const { currentUser } = useAccountContext();
-  const enroll = useEnrollmentsStore((state) => state.enroll);
+  const addEnrollment = useEnrollmentsStore((state) => state.addEnrollment);
   const unenroll = useEnrollmentsStore((state) => state.unenroll);
+  const onEnroll = async () => {
+    if (!currentUser) return;
+    const enrollment = await enrollmentsClient.enrollIntoCourse(course._id);
+    addEnrollment(enrollment);
+  };
+  const onUnenroll = async () => {
+    if (!currentUser) return;
+    await enrollmentsClient.unenrollFromCourse(course._id);
+    unenroll(currentUser._id, course._id);
+  };
   const enrolled = useEnrollmentsStore((state) =>
     state.enrollments.some(
       (e) => e.user === currentUser?._id && e.course === course._id,
@@ -63,7 +75,7 @@ export default function CourseCard({
             className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
             onClick={(event) => {
               event.preventDefault();
-              deleteCourse(course._id);
+              onDelete();
             }}
           >
             Delete
@@ -78,9 +90,9 @@ export default function CourseCard({
               onClick={(event) => {
                 event.preventDefault();
                 if (enrolled) {
-                  unenroll(currentUser._id, course._id);
+                  onUnenroll();
                 } else {
-                  enroll(currentUser._id, course._id);
+                  onEnroll();
                 }
               }}
             >

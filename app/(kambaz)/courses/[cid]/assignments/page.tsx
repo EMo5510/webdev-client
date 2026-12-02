@@ -5,14 +5,30 @@ import { useParams } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import AssignmentItem from "./AssignmentItem";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
+import * as client from "../../client";
+import { useEffect } from "react";
 
 export default function Assignments() {
   const { cid } = useParams<{ cid: string }>();
+  const courseId = String(cid);
   const allAssignments = useAssignmentsStore((state) => state.assignments);
-  const deleteAssignment = useAssignmentsStore((state) => state.deleteAssignment);
   const assignments = allAssignments.filter(
     (assignment) => assignment.course === cid,
   );
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
+  const deleteAssignment = useAssignmentsStore(
+    (state) => state.deleteAssignment,
+  );
+  const onDeleteAssignment = async (assignmentId: string) => {
+    await client.deleteAssignment(assignmentId);
+    deleteAssignment(assignmentId);
+  };
+  useEffect(() => {
+    client
+      .findAssignmentsForCourse(courseId)
+      .then((data) => setAssignments(data))
+      .catch(() => {});
+  }, [courseId, setAssignments]);
   return (
     <div id="wd-assignments">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -63,7 +79,7 @@ export default function Assignments() {
             aid={assignment._id}
             title={assignment.title}
             details={`Multiple Modules | Not available until ${assignment.available} | Due ${assignment.due} | ${assignment.points} pts`}
-            onDelete={() => deleteAssignment(assignment._id)}
+            onDelete={() => onDeleteAssignment(assignment._id)}
           />
         ))}
       </ul>

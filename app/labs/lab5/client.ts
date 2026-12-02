@@ -38,3 +38,24 @@ export const updateTodo = async (todo: { id: number }) => {
   const response = await axios.put(`${TODOS_API}/${todo.id}`, todo);
   return response.data;
 };
+export const fetchHello = async () => {
+  const response = await fetch("/api/lab5/hello");
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return response.json();
+};
+export const fetchCalculator = async (
+  a: string,
+  b: string,
+  operation: string,
+) => {
+  const response = await fetch(
+    `/api/lab5/calculator?a=${a}&b=${b}&operation=${operation}`,
+  );
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error ?? `HTTP ${response.status}`);
+  }
+  return data;
+};

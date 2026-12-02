@@ -19,6 +19,8 @@ type EnrollmentsStore = {
   enrollments: Enrollment[];
   enroll: (userId: string, courseId: string) => void;
   unenroll: (userId: string, courseId: string) => void;
+  addEnrollment: (enrollment: Enrollment) => void;
+  setEnrollments: (enrollments: Enrollment[]) => void;
 };
 
 export const useEnrollmentsStore = create<EnrollmentsStore>((set) => ({
@@ -34,6 +36,11 @@ export const useEnrollmentsStore = create<EnrollmentsStore>((set) => ({
     set((state) => ({
       enrollments: state.enrollments.filter((e) => !(e.user === userId && e.course === courseId)),
     })),
+  addEnrollment: (enrollment) =>
+    set((state) => ({
+      enrollments: [...state.enrollments, enrollment],
+    })),
+  setEnrollments: (enrollments) => set({ enrollments }),
 }));
 
 export { emptyEnrollment };

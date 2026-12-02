@@ -3,20 +3,25 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAccountContext, type User } from "../AccountContext";
+import * as client from "../client";
 
-// users.json has no dob yet, so it's optional here
 type Profile = User;
 
 export default function Profile() {
   const { currentUser, setCurrentUser } = useAccountContext();
   const [profile, setProfile] = useState<Profile | null>(currentUser);
   const router = useRouter();
-
+  const updateProfile = async () => {
+    if (!profile) return;
+    const user = await client.updateUser(profile);
+    setCurrentUser(user);
+  };
   useEffect(() => {
     if (!currentUser) router.push("/account/signin");
   }, [currentUser, router]);
 
-  const signout = () => {
+  const signout = async () => {
+    await client.signout();
     setCurrentUser(null);
     router.push("/account/signin");
   };
@@ -70,6 +75,14 @@ export default function Profile() {
         <option value="FACULTY">Faculty</option>
         <option value="STUDENT">Student</option>
       </select>
+      <button
+        type="button"
+        onClick={updateProfile}
+        id="wd-update-profile-btn"
+        className="mb-2 w-full rounded bg-blue-600 px-3 py-2 text-white"
+      >
+        Update
+      </button>
       <button type="button" onClick={signout} id="wd-signout-btn">
         Sign out
       </button>

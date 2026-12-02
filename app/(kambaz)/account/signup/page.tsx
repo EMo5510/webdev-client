@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import { useAccountContext } from "../AccountContext";
+import * as client from "../client";
 
 export default function Signup() {
   const [username, setUsername] = useState("");
@@ -11,27 +13,28 @@ export default function Signup() {
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
 
-  const signup = () => {
-    if (!username || !password) return;
-    setCurrentUser({
-      _id: crypto.randomUUID(),
-      username,
-      password,
-      firstName: "",
-      lastName: "",
-      email: "",
-      role: "STUDENT",
-      loginId: "",
-      section: "",
-      lastActivity: "",
-      totalActivity: "",
-    });
-    router.push("/account/profile");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const signup = async () => {
+    try {
+      const current = await client.signup({ username, password });
+      setCurrentUser(current);
+      router.push("/account/profile");
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        setErrorMessage(error.response?.data.message ?? "Sign up failed");
+      }
+    }
   };
 
   return (
     <div id="wd-signup-screen">
       <h3>Sign up</h3>
+      {errorMessage && (
+        <p id="wd-signup-error" className="text-red-700">
+          {errorMessage}
+        </p>
+      )}
       <input
         id="wd-username"
         placeholder="username"

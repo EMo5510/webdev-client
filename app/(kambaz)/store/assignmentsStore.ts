@@ -26,11 +26,14 @@ export const emptyAssignment: Omit<Assignment, "_id" | "course"> = {
 
 type AssignmentsStore = {
   assignments: Assignment[];
-  addAssignment: (assignment: Omit<Assignment, "_id">) => void;
+  addAssignment: (
+    assignment: Omit<Assignment, "_id"> & { _id?: string },
+  ) => void;
   deleteAssignment: (assignmentId: string) => void;
   updateAssignment: (assignment: Assignment) => void;
   editAssignment: (assignmentId: string) => void;
   findAssignment: (assignmentId: string) => Assignment | undefined;
+  setAssignments: (assignments: Assignment[]) => void;
 };
 
 export const useAssignmentsStore = create<AssignmentsStore>((set, get) => ({
@@ -41,7 +44,7 @@ export const useAssignmentsStore = create<AssignmentsStore>((set, get) => ({
     set((state) => ({
       assignments: [
         ...state.assignments,
-        { ...assignment, _id: crypto.randomUUID() },
+        { ...assignment, _id: assignment._id ?? Date.now().toString() },
       ],
     })),
   deleteAssignment: (assignmentId) =>
@@ -60,4 +63,5 @@ export const useAssignmentsStore = create<AssignmentsStore>((set, get) => ({
         a._id === assignmentId ? { ...a, editing: true } : a,
       ),
     })),
+  setAssignments: (assignments) => set({ assignments }),
 }));
