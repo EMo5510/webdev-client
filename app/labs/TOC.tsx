@@ -15,7 +15,7 @@ const LINKS = [
   { href: "https://kambaz.dev/book/ch3", id: "wd-book-ch3-link", label: "Book Ch3", match: () => false },
   {href: "https://github.com/EMo5510/webdev-client", id: "wd-github-link", label: "Github client", match: () => false},
   {href: "https://github.com/EMo5510/webdev-server", id: "wd-github-server", label: "Github server", match: () => false},
-  {href: "https://webdev-server-11pm.onrender.com", id: "wd-render-link", label: "Render", match: () => false},
+  {href: "https://webdev-server-ch6-11.onrender.com", id: "wd-render-link", label: "Render", match: () => false},
 ] as const;
 
 const activeStyle = {
