@@ -1,37 +1,45 @@
 import Link from "next/link";
 import Image from "next/image";
-import { type Course } from "../store/coursesStore";
-import { useEnrollmentsStore } from "../store/enrollmentsStore";
+import * as coursesClient from "../courses/client";
 import { useAccountContext } from "../account/AccountContext";
-import * as enrollmentsClient from "../enrollments/client";
+import type { Course } from "../store/coursesStore";
 
 export default function CourseCard({
   course,
+  enrolledIds,
+  onChange,
   onEdit,
   onDelete,
 }: {
   course: Course;
+  enrolledIds: string[];
+  onChange: () => Promise<void>;
   onEdit: () => void;
   onDelete: () => void;
 }) {
   const { currentUser } = useAccountContext();
-  const addEnrollment = useEnrollmentsStore((state) => state.addEnrollment);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
+  const enrolled = currentUser
+    ? enrolledIds.includes(course._id)
+    : null;
+
   const onEnroll = async () => {
-    if (!currentUser) return;
-    const enrollment = await enrollmentsClient.enrollIntoCourse(course._id);
-    addEnrollment(enrollment);
+    if (!currentUser || enrolled) return;
+    await coursesClient.enrollIntoCourse(
+      currentUser._id,
+      course._id,
+    );
+    await onChange();
   };
+
   const onUnenroll = async () => {
-    if (!currentUser) return;
-    await enrollmentsClient.unenrollFromCourse(course._id);
-    unenroll(currentUser._id, course._id);
+    if (!currentUser || !enrolled) return;
+    await coursesClient.unenrollFromCourse(
+      currentUser._id,
+      course._id,
+    );
+    await onChange();
   };
-  const enrolled = useEnrollmentsStore((state) =>
-    state.enrollments.some(
-      (e) => e.user === currentUser?._id && e.course === course._id,
-    ),
-  );
+
   return (
     <div className="wd-dashboard-course w-[300px] max-w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
       <Link
@@ -52,10 +60,7 @@ export default function CourseCard({
           <p className="wd-dashboard-course-description m-0 mb-3 h-[100px] overflow-hidden text-sm text-neutral-600">
             {course.description}
           </p>
-          <button
-            type="button"
-            className="inline-flex items-center justify-center rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-          >
+          <button type="button" className="inline-flex items-center justify-center rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white">
             Go
           </button>
           <button
@@ -80,13 +85,11 @@ export default function CourseCard({
           >
             Delete
           </button>
-          {currentUser && (
+          {enrolled !== null && (
             <button
               type="button"
-              id={enrolled ? "wd-unenroll-course-click" : "wd-enroll-course-click"}
-              className={`ms-2 inline-flex items-center justify-center rounded px-3 py-1.5 text-sm font-medium text-white ${
-                enrolled ? "bg-red-600" : "bg-green-600"
-              }`}
+              id="wd-enrollment-click"
+              className={"ms-2 inline-flex items-center justify-center rounded px-3 py-1.5 text-sm font-medium text-white " + (enrolled ? "bg-red-600" : "bg-green-600")}
               onClick={(event) => {
                 event.preventDefault();
                 if (enrolled) {

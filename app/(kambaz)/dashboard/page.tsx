@@ -2,59 +2,52 @@
 
 import { useEffect, useState } from "react";
 import CourseCard from "./CourseCard";
-import { emptyCourse, type Course } from "../store/coursesStore";
-import * as client from "../courses/client";
-import * as enrollmentsClient from "../enrollments/client";
-import { useEnrollmentsStore } from "../store/enrollmentsStore";
+import {
+  emptyCourse,
+  useCoursesStore,
+  type Course,
+} from "../store/coursesStore";
 import { useAccountContext } from "../account/AccountContext";
+import * as client from "../courses/client";
+
+// Returns [] instead of throwing when nobody is signed in (server sends 401).
+const loadEnrolledIds = () =>
+  client
+    .findMyCourses()
+    .then((mine: Course[]) => mine.map((item) => item._id))
+    .catch(() => [] as string[]);
 
 export default function Dashboard() {
-  const { currentUser } = useAccountContext();
-  const setEnrollments = useEnrollmentsStore((state) => state.setEnrollments);
-  useEffect(() => {
-    if (!currentUser) return;
-    enrollmentsClient
-      .findMyEnrollments()
-      .then((data) => setEnrollments(data))
-      .catch(() => {});
-  }, [currentUser, setEnrollments]);
-  const [courses, setCourses] = useState<Course[]>([]);
+  const courses = useCoursesStore((state) => state.courses);
+  const setCourses = useCoursesStore((state) => state.setCourses);
   const [course, setCourse] = useState<Course>(emptyCourse);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
+  const { currentUser } = useAccountContext();
 
-  async function loadCourses() {
-    try {
-      setCourses(await client.fetchAllCourses());
-    } catch {
-      setCourses([]);
-    }
-  }
+  const reload = async () => {
+    setCourses(await client.fetchAllCourses());
+    setEnrolledIds(await loadEnrolledIds());
+  };
 
   useEffect(() => {
-    // The published list lives on Express, so the first paint requests it.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load replaces the empty list
-    void loadCourses();
-  }, []);
+    client.fetchAllCourses().then((data) => setCourses(data));
+    loadEnrolledIds().then((ids) => setEnrolledIds(ids));
+  }, [currentUser, setCourses]);
 
-  async function addCourse() {
-    try {
-      await client.createCourse(course);
-      setErrorMessage(null);
-      await loadCourses();
-    } catch {
-      setErrorMessage("Sign in to add a course.");
-    }
-  }
+  const onAddCourse = async () => {
+    await client.createCourse(course);
+    await reload();
+  };
 
-  async function updateCourse() {
+  const onUpdateCourse = async () => {
     await client.updateCourse(course);
-    await loadCourses();
-  }
+    await reload();
+  };
 
-  async function deleteCourse(courseId: string) {
+  const onDeleteCourse = async (courseId: string) => {
     await client.deleteCourse(courseId);
-    await loadCourses();
-  }
+    await reload();
+  };
 
   return (
     <div id="wd-dashboard">
@@ -66,7 +59,7 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
           id="wd-add-new-course-click"
-          onClick={addCourse}
+          onClick={onAddCourse}
         >
           Add
         </button>
@@ -74,16 +67,11 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
           id="wd-update-course-click"
-          onClick={updateCourse}
+          onClick={onUpdateCourse}
         >
           Update
         </button>
       </h5>
-      {errorMessage && (
-        <p id="wd-dashboard-error" className="text-red-700">
-          {errorMessage}
-        </p>
-      )}
       <input
         className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
         value={course.name}
@@ -110,8 +98,10 @@ export default function Dashboard() {
           <CourseCard
             key={c._id}
             course={c}
+            enrolledIds={enrolledIds}
+            onChange={reload}
             onEdit={() => setCourse(c)}
-            onDelete={() => deleteCourse(c._id)}
+            onDelete={() => onDeleteCourse(c._id)}
           />
         ))}
       </div>

@@ -20,6 +20,9 @@ export default function Modules() {
   const deleteModule = useModulesStore((state) => state.deleteModule);
   const updateModule = useModulesStore((state) => state.updateModule);
   const modules = allModules.filter((module) => module.course === courseId);
+  useEffect(() => {
+    client.findModulesForCourse(courseId).then((data) => setModules(data));
+  }, [courseId, setModules]);
   const onAddModule = async (moduleName: string) => {
     const created = await client.createModuleForCourse(courseId, {
       name: moduleName,
