@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import CourseCard from "./CourseCard";
 import {
   emptyCourse,
@@ -8,98 +9,160 @@ import {
   type Course,
 } from "../store/coursesStore";
 import { useAccountContext } from "../account/AccountContext";
+import { canEditCourse } from "../account/roles";
 import * as client from "../courses/client";
-
-// Returns [] instead of throwing when nobody is signed in (server sends 401).
-const loadEnrolledIds = () =>
-  client
-    .findMyCourses()
-    .then((mine: Course[]) => mine.map((item) => item._id))
-    .catch(() => [] as string[]);
 
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
   const setCourses = useCoursesStore((state) => state.setCourses);
   const [course, setCourse] = useState<Course>(emptyCourse);
-  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
+  const [allCourses, setAllCourses] = useState<Course[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  const [error, setError] = useState("");
   const { currentUser } = useAccountContext();
+  const isFaculty = canEditCourse(currentUser?.role);
 
-  const reload = async () => {
-    setCourses(await client.fetchAllCourses());
-    setEnrolledIds(await loadEnrolledIds());
-  };
+  // "My courses": created (faculty) or enrolled (students).
+  const loadMine = () =>
+    client
+      .findDashboardCourses()
+      .then((data: Course[]) => setCourses(data))
+      .catch(() => setCourses([]));
 
   useEffect(() => {
-    client.fetchAllCourses().then((data) => setCourses(data));
-    loadEnrolledIds().then((ids) => setEnrolledIds(ids));
+    if (!currentUser) return;
+    client
+      .findDashboardCourses()
+      .then((data: Course[]) => setCourses(data))
+      .catch(() => setCourses([]));
   }, [currentUser, setCourses]);
 
-  const onAddCourse = async () => {
-    await client.createCourse(course);
-    await reload();
+  // Students browse every course to enroll.
+  useEffect(() => {
+    if (!showAll) return;
+    client
+      .fetchAllCourses()
+      .then((data: Course[]) => setAllCourses(data))
+      .catch(() => setError("Could not load the course catalog."));
+  }, [showAll]);
+
+  const run = async (action: () => Promise<unknown>, failure: string) => {
+    setError("");
+    try {
+      await action();
+      await loadMine();
+    } catch {
+      setError(failure);
+    }
   };
 
-  const onUpdateCourse = async () => {
-    await client.updateCourse(course);
-    await reload();
-  };
+  const onAddCourse = () =>
+    run(() => client.createCourse(course), "Could not add the course.");
+  const onUpdateCourse = () =>
+    run(() => client.updateCourse(course), "Could not update the course.");
+  const onDeleteCourse = (courseId: string) =>
+    run(() => client.deleteCourse(courseId), "Could not delete the course.");
+  const onEnroll = (courseId: string) =>
+    run(() => client.enrollIntoCourse("current", courseId), "Could not enroll.");
+  const onUnenroll = (courseId: string) =>
+    run(() => client.unenrollFromCourse("current", courseId), "Could not unenroll.");
 
-  const onDeleteCourse = async (courseId: string) => {
-    await client.deleteCourse(courseId);
-    await reload();
-  };
+  if (!currentUser) {
+    return (
+      <div id="wd-dashboard">
+        <h1 id="wd-dashboard-title">Dashboard</h1>
+        <hr />
+        <p className="mt-3">
+          <Link href="/account/signin">Sign in</Link> to see your courses.
+        </p>
+      </div>
+    );
+  }
+
+  const enrolledIds = courses.map((c) => c._id);
+  const shown = showAll ? allCourses : courses;
 
   return (
     <div id="wd-dashboard">
-      <h1 id="wd-dashboard-title">Dashboard</h1>
+      <h1 id="wd-dashboard-title" className="flex items-center justify-between">
+        Dashboard
+        {!isFaculty && (
+          <button
+            type="button"
+            id="wd-enrollments-toggle"
+            className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+            onClick={() => setShowAll(!showAll)}
+          >
+            {showAll ? "My Courses" : "Enrollments"}
+          </button>
+        )}
+      </h1>
       <hr />
-      <h5 className="flex flex-wrap items-center gap-2">
-        New Course
-        <button
-          type="button"
-          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-          id="wd-add-new-course-click"
-          onClick={onAddCourse}
-        >
-          Add
-        </button>
-        <button
-          type="button"
-          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-          id="wd-update-course-click"
-          onClick={onUpdateCourse}
-        >
-          Update
-        </button>
-      </h5>
-      <input
-        className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        value={course.name}
-        onChange={(e) => setCourse({ ...course, name: e.target.value })}
-        id="wd-course-name"
-      />
-      <textarea
-        className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        rows={3}
-        value={course.description}
-        onChange={(e) =>
-          setCourse({ ...course, description: e.target.value })
-        }
-        id="wd-course-description"
-      />
+      {error && <p className="mt-2 text-red-600">{error}</p>}
+      {isFaculty && (
+        <>
+          <h5 className="flex flex-wrap items-center gap-2">
+            New Course
+            <button
+              type="button"
+              className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+              id="wd-add-new-course-click"
+              onClick={onAddCourse}
+            >
+              Add
+            </button>
+            <button
+              type="button"
+              className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+              id="wd-update-course-click"
+              onClick={onUpdateCourse}
+            >
+              Update
+            </button>
+          </h5>
+          <input
+            className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            value={course.name}
+            onChange={(e) => setCourse({ ...course, name: e.target.value })}
+            id="wd-course-name"
+          />
+          <textarea
+            className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            rows={3}
+            value={course.description}
+            onChange={(e) =>
+              setCourse({ ...course, description: e.target.value })
+            }
+            id="wd-course-description"
+          />
+          <hr />
+        </>
+      )}
+      <h2 id="wd-dashboard-published">
+        {showAll ? "All Courses" : isFaculty ? "My Courses" : "Enrolled Courses"} ({shown.length})
+      </h2>
       <hr />
-      <h2 id="wd-dashboard-published">Published Courses ({courses.length})</h2>
-      <hr />
+      {shown.length === 0 && (
+        <p className="mt-3 text-neutral-600">
+          {isFaculty
+            ? "You have not created any courses yet. Fill in the form above and click Add."
+            : showAll
+              ? "No courses are available."
+              : "You are not enrolled in any courses yet. Click Enrollments to find one."}
+        </p>
+      )}
       <div
         id="wd-dashboard-courses"
         className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
       >
-        {courses.map((c) => (
+        {shown.map((c) => (
           <CourseCard
             key={c._id}
             course={c}
-            enrolledIds={enrolledIds}
-            onChange={reload}
+            canEdit={isFaculty}
+            enrolled={isFaculty ? null : enrolledIds.includes(c._id)}
+            onEnroll={() => onEnroll(c._id)}
+            onUnenroll={() => onUnenroll(c._id)}
             onEdit={() => setCourse(c)}
             onDelete={() => onDeleteCourse(c._id)}
           />

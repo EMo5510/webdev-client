@@ -1,8 +1,10 @@
 import ModuleEditor from "./ModuleEditor";
 
 export default function ModulesControls({
+  canEdit,
   onAddModule,
 }: {
+  canEdit: boolean;
   onAddModule: (moduleName: string) => void;
 }) {
   return (
@@ -19,14 +21,18 @@ export default function ModulesControls({
       >
         View Progress
       </button>
-      <select
-        defaultValue="publish-all"
-        className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
-      >
-        <option value="publish-all">Publish All</option>
-        <option value="unpublish-all">Unpublish All</option>
-      </select>
-      <ModuleEditor onAddModule={onAddModule} />
+      {canEdit && (
+        <>
+          <select
+            defaultValue="publish-all"
+            className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+          >
+            <option value="publish-all">Publish All</option>
+            <option value="unpublish-all">Unpublish All</option>
+          </select>
+          <ModuleEditor onAddModule={onAddModule} />
+        </>
+      )}
     </div>
   );
 }

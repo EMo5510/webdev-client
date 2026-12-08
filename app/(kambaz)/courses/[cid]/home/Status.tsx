@@ -1,3 +1,5 @@
+"use client";
+
 import { FaCheckCircle, FaStream } from "react-icons/fa";
 import { MdDoNotDisturbAlt, MdOutlineCampaign } from "react-icons/md";
 import { BiImport } from "react-icons/bi";
@@ -8,8 +10,13 @@ import {
   IoNotificationsOutline,
   IoSparklesOutline,
 } from "react-icons/io5";
+import { useAccountContext } from "../../../account/AccountContext";
+import { canEditCourse } from "../../../account/roles";
 
 export default function CourseStatus() {
+  const { currentUser } = useAccountContext();
+  // Publishing, importing, announcements, etc. are instructor actions.
+  if (!canEditCourse(currentUser?.role)) return null;
   return (
     <div id="wd-course-status">
       <h2 className="mb-3 text-xl font-semibold">Course Status</h2>

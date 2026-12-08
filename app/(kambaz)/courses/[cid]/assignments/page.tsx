@@ -7,6 +7,8 @@ import AssignmentItem from "./AssignmentItem";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
 import * as client from "../../client";
 import { useEffect } from "react";
+import { useAccountContext } from "../../../account/AccountContext";
+import { canEditCourse } from "../../../account/roles";
 
 export default function Assignments() {
   const { cid } = useParams<{ cid: string }>();
@@ -16,6 +18,8 @@ export default function Assignments() {
     (assignment) => assignment.course === cid,
   );
   const setAssignments = useAssignmentsStore((state) => state.setAssignments);
+  const { currentUser } = useAccountContext();
+  const canEdit = canEditCourse(currentUser?.role);
   const deleteAssignment = useAssignmentsStore(
     (state) => state.deleteAssignment,
   );
@@ -40,6 +44,7 @@ export default function Assignments() {
             className="rounded border py-1.5 pr-3 pl-9 text-sm"
           />
         </div>
+        {canEdit && (
         <div className="flex gap-2">
           <button
             id="wd-add-assignment-group"
@@ -56,12 +61,14 @@ export default function Assignments() {
             <FaPlus /> Assignment
           </Link>
         </div>
+        )}
       </div>
       <h3
         id="wd-assignments-title"
         className="mb-3 flex items-center justify-between rounded bg-neutral-200 p-3 text-lg"
       >
         <span>ASSIGNMENTS 40% of Total</span>
+        {canEdit && (
         <Link
           href={`/courses/${cid}/assignments/new`}
           id="wd-add-assignment-header"
@@ -70,6 +77,7 @@ export default function Assignments() {
         >
           <FaPlus />
         </Link>
+        )}
       </h3>
       <ul id="wd-assignment-list" className="m-0 list-none p-0">
         {assignments.map((assignment) => (
@@ -79,6 +87,7 @@ export default function Assignments() {
             aid={assignment._id}
             title={assignment.title}
             details={`Multiple Modules | Not available until ${assignment.available} | Due ${assignment.due} | ${assignment.points} pts`}
+            canEdit={canEdit}
             onDelete={() => onDeleteAssignment(assignment._id)}
           />
         ))}

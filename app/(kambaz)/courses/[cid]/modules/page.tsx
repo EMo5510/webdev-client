@@ -10,6 +10,8 @@ import {
 } from "../../../store/modulesStore";
 import * as client from "../../client";
 import { useEffect } from "react";
+import { useAccountContext } from "../../../account/AccountContext";
+import { canEditCourse } from "../../../account/roles";
 
 export default function Modules() {
   const { cid } = useParams();
@@ -20,6 +22,8 @@ export default function Modules() {
   const deleteModule = useModulesStore((state) => state.deleteModule);
   const updateModule = useModulesStore((state) => state.updateModule);
   const modules = allModules.filter((module) => module.course === courseId);
+  const { currentUser } = useAccountContext();
+  const canEdit = canEditCourse(currentUser?.role);
   useEffect(() => {
     client.findModulesForCourse(courseId).then((data) => setModules(data));
   }, [courseId, setModules]);
@@ -45,15 +49,16 @@ export default function Modules() {
   }, [courseId, setModules]);
   return (
     <div>
-      <ModulesControls onAddModule={onAddModule} />
+      <ModulesControls canEdit={canEdit} onAddModule={onAddModule} />
       <ul id="wd-modules" className="m-0 list-none p-0">
         {modules.map((module) => (
           <Module
             key={module._id}
             moduleId={module._id}
+            canEdit={canEdit}
             onDelete={() => onRemoveModule(module._id)}
             title={
-              module.editing ? (
+              canEdit && module.editing ? (
                 <input
                   className="w-1/2 rounded border border-neutral-300 px-2 py-1 text-base"
                   defaultValue={module.name}

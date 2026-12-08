@@ -9,10 +9,14 @@ import {
   type Assignment,
 } from "../../../../store/assignmentsStore";
 import * as client from "../../../client";
+import { useAccountContext } from "../../../../account/AccountContext";
+import { canEditCourse } from "../../../../account/roles";
 
 export default function AssignmentEditor() {
   const { cid, aid } = useParams<{ cid: string; aid: string }>();
   const router = useRouter();
+  const { currentUser } = useAccountContext();
+  const canEdit = canEditCourse(currentUser?.role);
   const findAssignment = useAssignmentsStore((state) => state.findAssignment);
   const existing = findAssignment(aid);
   const addAssignment = useAssignmentsStore((state) => state.addAssignment);
@@ -37,8 +41,18 @@ export default function AssignmentEditor() {
     router.push(`/courses/${cid}/assignments`);
   };
 
+  if (!canEdit && !existing) {
+    return (
+      <p id="wd-assignment-forbidden" className="text-red-600">
+        Only faculty can create assignments.
+      </p>
+    );
+  }
+
   return (
     <div id="wd-assignments-editor" className="max-w-3xl">
+      {/* Students see the assignment read-only. */}
+      <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       <label htmlFor="wd-name" className="mb-1 block font-semibold">
         Assignment Name
       </label>
@@ -260,6 +274,7 @@ export default function AssignmentEditor() {
         rows={3}
         className="mb-4 w-full rounded border border-neutral-300 px-3 py-2"
       />
+      </fieldset>
 
       <hr className="mb-4" />
       <div className="flex justify-end gap-2">
@@ -268,16 +283,18 @@ export default function AssignmentEditor() {
           id="wd-cancel"
           className="rounded border border-neutral-300 bg-white px-3 py-2 text-black no-underline"
         >
-          Cancel
+          {canEdit ? "Cancel" : "Back"}
         </Link>
-        <button
-          type="button"
-          onClick={save}
-          id="wd-save"
-          className="rounded bg-red-600 px-3 py-2 text-white"
-        >
-          Save
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={save}
+            id="wd-save"
+            className="rounded bg-red-600 px-3 py-2 text-white"
+          >
+            Save
+          </button>
+        )}
       </div>
     </div>
   );

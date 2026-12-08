@@ -2,8 +2,7 @@
 
 import { create } from "zustand";
 import coursesJson from "../database/courses.json";
-
-export type Course = (typeof coursesJson)[number];
+export type Course = (typeof coursesJson)[number] & { author?: string };
 
 const emptyCourse: Course = {
   _id: "0",

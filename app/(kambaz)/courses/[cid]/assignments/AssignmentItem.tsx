@@ -2,12 +2,13 @@ import Link from "next/link";
 import { FaFileAlt, FaTrash } from "react-icons/fa";
 
 export default function AssignmentItem({
-  cid, aid, title, details, onDelete,
+  cid, aid, title, details, canEdit, onDelete,
 }: {
   cid: string;
   aid: string;
   title: string;
   details: string;
+  canEdit: boolean;
   onDelete: () => void;
 }) {
   return (
@@ -22,11 +23,13 @@ export default function AssignmentItem({
         </Link>
         <div className="mt-1 text-sm text-neutral-600">{details}</div>
       </div>
-      <FaTrash
-        className="ms-auto mt-1 shrink-0 cursor-pointer text-red-600"
-        onClick={onDelete}
-        title="Delete assignment"
-      />
+      {canEdit && (
+        <FaTrash
+          className="ms-auto mt-1 shrink-0 cursor-pointer text-red-600"
+          onClick={onDelete}
+          title="Delete assignment"
+        />
+      )}
     </li>
   );
 }

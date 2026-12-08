@@ -12,7 +12,7 @@ export const signin = async (credentials: {
   );
   return response.data;
 };
-export const signup = async (user: { username: string; password: string }) => {
+export const signup = async (user: { username: string; password: string; role?: string }) => {
   const response = await axiosWithCredentials.post(`${USERS_API}/signup`, user);
   return response.data;
 };
