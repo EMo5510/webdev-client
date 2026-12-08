@@ -1,6 +1,7 @@
 import axios from "axios";
 const axiosWithCredentials = axios.create({ withCredentials: true });
-const HTTP_SERVER = process.env.NEXT_PUBLIC_HTTP_SERVER;
+// Same-origin: next.config.ts forwards /api/... to the server (keeps the session cookie first-party).
+const HTTP_SERVER = "";
 const USERS_API = `${HTTP_SERVER}/api/users`;
 
 export const findMyEnrollments = async () => {
