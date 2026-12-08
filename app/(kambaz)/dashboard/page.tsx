@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import axios from "axios";
 import CourseCard from "./CourseCard";
 import {
   emptyCourse,
@@ -11,6 +12,15 @@ import {
 import { useAccountContext } from "../account/AccountContext";
 import { canEditCourse } from "../account/roles";
 import * as client from "../courses/client";
+
+// Explain why a request failed, so problems like a blocked cookie are visible.
+const reasonFor = (e: unknown) => {
+  if (!axios.isAxiosError(e)) return "";
+  if (!e.response) return "The server could not be reached (or blocked this site's address).";
+  if (e.response.status === 401)
+    return "The server doesn't see you as signed in. Sign in again; if this keeps happening, your browser may be blocking the server's cookie.";
+  return e.response.data?.message ?? `(error ${e.response.status})`;
+};
 
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
@@ -51,8 +61,8 @@ export default function Dashboard() {
     try {
       await action();
       await loadMine();
-    } catch {
-      setError(failure);
+    } catch (e) {
+      setError(`${failure} ${reasonFor(e)}`);
     }
   };
 
